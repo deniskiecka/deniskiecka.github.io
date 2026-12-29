@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generator sudoku: Tough Strategies</title>
+<meta name="claude:search" content="Generator sudoku po polsku, którego zagadki wymagają technik z grupy Tough Strategies (X-Wing, Y-Wing, Swordfish i inne). Wybierasz technikę, generujesz planszę, widzisz użyte metody i rozwiązanie.">
+<style>
+:root{--bg:#fff;--fg:#17202a;--line:#aab;--ac:#2457c5;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171c;--fg:#e8eaed;--line:#556;--ac:#8ab0ff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14171c;--fg:#e8eaed;--line:#556;--ac:#8ab0ff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;max-width:460px;margin:auto;padding:16px}
+h1{font-size:1.3rem}select,button,input{font:inherit;padding:8px;margin:0 4px 8px 0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+#g{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--fg);margin:8px 0}
+#g div{aspect-ratio:1;display:grid;place-items:center;border:solid var(--line);border-width:0 1px 1px 0;font-size:1.4rem}
+#g div:nth-child(3n):not(:nth-child(9n)){border-right:2px solid var(--fg)}
+#g div:nth-child(n+19):nth-child(-n+27),#g div:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--fg)}
+#g .s{color:var(--ac)}#str{width:100%;box-sizing:border-box}
+</style></head><body>
+<h1>Generator sudoku: Tough Strategies</h1>
+<select id="sel" aria-label="Technika"></select>
+<button id="go">Generuj</button><button id="sol">Rozwiązanie</button>
+<div id="st" role="status">Wybierz technikę i kliknij „Generuj”.</div>
+<div id="g"></div>
+<div style="display:flex;gap:8px;align-items:center"><input id="str" readonly aria-label="Zagadka jako 81 znaków" style="flex:1;min-width:0"><button id="copy" type="button" disabled>Kopiuj</button></div>
+<script>
+const R=i=>i/9|0,C=i=>i%9,B=i=>(R(i)/3|0)*3+(C(i)/3|0),I=[...Array(81).keys()],D=[1,2,4,8,16,32,64,128,256];
+const U=[];for(const f of[R,C,B])for(let k=0;k<9;k++)U.push(I.filter(i=>f(i)==k));
+const sees=(a,b)=>a!=b&&(R(a)==R(b)||C(a)==C(b)||B(a)==B(b));
+const P=I.map(a=>I.filter(b=>sees(a,b)));
+const bits=m=>D.filter(b=>m&b),N=m=>bits(m).length,num=b=>Math.log2(b)+1;
+function comb(a,n,s=0,cur=[],out=[]){if(cur.length==n)out.push(cur.slice());else for(let i=s;i<a.length;i++){cur.push(a[i]);comb(a,n,i+1,cur,out);cur.pop()}return out}
+let v,c,ch;
+function set(i,b){v[i]=num(b);c[i]=0;for(const p of P[i])c[p]&=~b;ch=true}
+function el(i,m){if(c[i]&m){c[i]&=~m;ch=true}}
+const both=(a,b,m,skip=[])=>{for(const i of P[a])if(sees(i,b)&&!skip.includes(i))el(i,m)};
+const pos=(u,b)=>U[u].filter(i=>c[i]&b);
+function singles(){for(const i of I)if(N(c[i])==1){set(i,c[i]);return}
+ for(let u=0;u<27;u++)for(const b of D){const p=pos(u,b);if(p.length==1){set(p[0],b);return}}}
+function subsets(n){for(const u of U){const e=u.filter(i=>c[i]);
+ for(const s of comb(e,n)){const m=s.reduce((a,i)=>a|c[i],0);if(N(m)==n)for(const i of e)if(!s.includes(i))el(i,m)}
+ for(const s of comb(D.filter(b=>e.some(i=>c[i]&b)),n)){const m=s.reduce((a,b)=>a|b,0),h=e.filter(i=>c[i]&m);if(h.length==n)for(const i of h)el(i,511&~m)}
+ if(ch)return}}
+function intersect(){for(let a=0;a<27;a++)for(const d of D){const p=pos(a,d);if(!p.length)continue;
+ for(let b=0;b<27;b++)if(a!=b&&p.every(i=>U[b].includes(i)))for(const i of U[b])if(!U[a].includes(i))el(i,d);if(ch)return}}
+function fish(n){for(const d of D)for(const [o,f] of[[0,C],[9,R]]){
+ const L=[...Array(9).keys()].map(k=>pos(o+k,d)).filter(p=>p.length>1&&p.length<=n);
+ for(const s of comb(L,n)){const a=s.flat(),x=[...new Set(a.map(f))];if(x.length==n)for(const i of I)if(x.includes(f(i))&&!a.includes(i))el(i,d);if(ch)return}}}
+function bug(){const e=I.filter(i=>c[i]),t=e.filter(i=>N(c[i])!=2);if(t.length!=1||N(c[t[0]])!=3)return;const i=t[0];
+ for(const d of bits(c[i]))if([R(i),9+C(i),18+B(i)].every(u=>pos(u,d).length==3)){set(i,d);return}}
+function ur(){for(const [a,b] of comb([...Array(9).keys()],2))for(const [x,y] of comb([...Array(9).keys()],2)){
+ const q=[a*9+x,a*9+y,b*9+x,b*9+y];if(new Set(q.map(B)).size!=2)continue;
+ for(const t of q){const o=q.filter(i=>i!=t),m=c[o[0]];if(N(m)==2&&o.every(i=>c[i]==m)&&(c[t]&m)==m&&c[t]!=m){el(t,m);return}}}}
+function remote(){for(const [a,b] of comb(I.filter(i=>N(c[i])==2),2)){if(c[a]!=c[b]||sees(a,b))continue;
+ for(const [f,g,at] of[[R,C,(l,k)=>l*9+k],[C,R,(l,k)=>k*9+l]]){
+  if((f(a)/3|0)!=(f(b)/3|0))continue;
+  const line=(f(a)/3|0)*9+3-f(a)-f(b),box=3-(g(a)/3|0)-(g(b)/3|0);
+  const T=[0,1,2].map(k=>at(line,box*3+k));
+  for(const d of bits(c[a]))if(!T.some(i=>(c[i]&(c[a]&~d))||v[i]==num(c[a]&~d)))both(a,b,d);
+  if(ch)return}}}
+function wing(z3){for(const p of I){if(N(c[p])!=(z3?3:2))continue;
+ for(const [a,b] of comb(P[p].filter(i=>N(c[i])==2),2)){const z=c[a]&c[b];if(N(z)!=1||c[a]==c[b])continue;
+  if(z3){if((c[a]|c[b])==c[p])for(const i of P[p])if(sees(i,a)&&sees(i,b))el(i,z)}
+  else if(!(c[p]&z)&&(c[a]|c[b])==(c[p]|z))both(a,b,z);
+  if(ch)return}}}
+function wwing(){for(const [a,b] of comb(I.filter(i=>N(c[i])==2),2)){if(c[a]!=c[b]||sees(a,b))continue;
+ for(const x of bits(c[a]))for(let u=0;u<27;u++){const p=pos(u,x);if(p.length!=2||p.includes(a)||p.includes(b))continue;
+  const[s,t]=p;if(sees(s,a)&&sees(t,b)||sees(t,a)&&sees(s,b)){both(a,b,c[a]&~x);if(ch)return}}}}
+function rect(){for(const d of D)for(let u=0;u<18;u++){const p=pos(u,d);if(p.length!=2||B(p[0])==B(p[1]))continue;
+ for(const[h,w] of[p,[p[1],p[0]]])for(const q of P[h]){
+  if(!(c[q]&d)||B(q)==B(h)||(u<9?C(q)!=C(h):R(q)!=R(h)))continue;
+  const corner=u<9?R(q)*9+C(w):R(w)*9+C(q),F=pos(18+B(corner),d);
+  if(F.length&&F.every(i=>sees(i,q)||sees(i,w))){el(q,d);return}}}}
+function colour(){for(const d of D){const G={};for(let u=0;u<27;u++){const p=pos(u,d);if(p.length==2){(G[p[0]]??=[]).push(p[1]);(G[p[1]]??=[]).push(p[0])}}
+ const done={};for(const s in G){if(s in done)continue;done[s]=0;const q=[+s];
+  for(const i of q)for(const j of G[i])if(!(j in done)){done[j]=1-done[i];q.push(j)}
+  const S=[0,1].map(k=>q.filter(i=>done[i]==k));
+  for(const k of[0,1])if(S[k].some(a=>S[k].some(b=>sees(a,b)))){S[k].forEach(i=>el(i,d));return}
+  for(const i of pos(0,0).concat(I))if((c[i]&d)&&!q.includes(i)&&S.every(s=>s.some(j=>sees(i,j))))el(i,d);
+  if(ch)return}}}
+const basic=[singles,()=>subsets(2),intersect,()=>subsets(3)];
+const tough=[["BUG+1",bug],["X-Wing",()=>fish(2)],["Unique Rectangle 1",ur],["Chute Remote Pairs",remote],["Y-Wing",()=>wing(false)],["W-Wing",wwing],["Rectangle Elimination",rect],["Simple Colouring",colour],["Czwórki (Quads)",()=>subsets(4)],["Swordfish",()=>fish(3)],["XYZ-Wing",()=>wing(true)]];
+function solve(puz){v=Array(81).fill(0);c=Array(81).fill(511);puz.forEach((n,i)=>n&&set(i,D[n-1]));const used={};
+ for(;;){ch=false;for(const f of basic){f();if(ch)break}
+  if(!ch)for(const[n,f] of tough){f();if(ch){used[n]=(used[n]||0)+1;break}}
+  if(!ch)return{ok:v.every(x=>x),used,v}}}
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function count(g,lim,rand){let best=-1,bm=0,bn=10;
+ for(const i of I)if(!g[i]){let m=511;for(const p of P[i])if(g[p])m&=~D[g[p]-1];const n=N(m);if(n<bn){best=i;bm=m;bn=n;if(n<2)break}}
+ if(best<0)return 1;let t=0;
+ for(const b of rand?mix(bits(bm)):bits(bm)){g[best]=num(b);t+=count(g,lim-t,rand);if(t>=lim){if(!rand)g[best]=0;return t}g[best]=0}
+ return t}
+function make(){const full=Array(81).fill(0);count(full,1,true);const p=full.slice();
+ for(const i of mix(I.slice())){const k=p[i];p[i]=0;if(count(p.slice(),2)!=1)p[i]=k}
+ return{p,full}}
+const $=id=>document.getElementById(id);let cur,show=false,run=0;
+$("sel").innerHTML='<option value="">Dowolna z Tough</option>'+tough.map(t=>`<option>${t[0]}</option>`).join("");
+function draw(){$("g").innerHTML=I.map(i=>{const n=cur?cur.p[i]:0;return`<div class="${n?'':'s'}">${n||(show&&cur?cur.full[i]:'')}</div>`}).join("")}
+$("go").onclick=()=>{if(run){run=0;$("go").textContent="Generuj";$("st").textContent="Przerwano.";return}
+ const want=$("sel").value,id=run=Date.now();let tries=0;$("go").textContent="Stop";
+ (function step(){if(run!=id)return;const t=Date.now();
+  while(Date.now()-t<100){const x=make();tries++;const r=solve(x.p);
+   if(r.ok&&r.v.every((n,i)=>n==x.full[i])&&(want?r.used[want]:Object.keys(r.used).length)){
+    cur=x;show=false;run=0;$("go").textContent="Generuj";$("str").value=x.p.map(n=>n||".").join("");$("copy").disabled=false;
+    $("st").textContent=`Gotowe (próba ${tries}). Użyte: `+Object.entries(r.used).map(([n,k])=>`${n} ×${k}`).join(", ");draw();return}}
+  $("st").textContent=`Szukam… sprawdzono ${tries} plansz`;setTimeout(step)})()};
+$("copy").onclick=async()=>{
+ const value=$("str").value;
+ if(!value)return;
+ try{
+  await navigator.clipboard.writeText(value);
+  $("st").textContent="Skopiowano sudoku (81 znaków).";
+ }catch(e){
+  $("str").focus();$("str").select();
+  const ok=document.execCommand("copy");
+  $("st").textContent=ok?"Skopiowano sudoku (81 znaków).":"Nie udało się skopiować — zaznacz i skopiuj tekst ręcznie.";
+ }
+};
+$("sol").onclick=()=>{show=!show;draw()};draw();
+</script></body></html>
