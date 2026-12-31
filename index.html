@@ -1,118 +1,1001 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Generator sudoku: Tough Strategies</title>
-<meta name="claude:search" content="Generator sudoku po polsku, którego zagadki wymagają technik z grupy Tough Strategies (X-Wing, Y-Wing, Swordfish i inne). Wybierasz technikę, generujesz planszę, widzisz użyte metody i rozwiązanie.">
-<style>
-:root{--bg:#fff;--fg:#17202a;--line:#aab;--ac:#2457c5;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171c;--fg:#e8eaed;--line:#556;--ac:#8ab0ff;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#14171c;--fg:#e8eaed;--line:#556;--ac:#8ab0ff;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;max-width:460px;margin:auto;padding:16px}
-h1{font-size:1.3rem}select,button,input{font:inherit;padding:8px;margin:0 4px 8px 0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px}
-#g{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--fg);margin:8px 0}
-#g div{aspect-ratio:1;display:grid;place-items:center;border:solid var(--line);border-width:0 1px 1px 0;font-size:1.4rem}
-#g div:nth-child(3n):not(:nth-child(9n)){border-right:2px solid var(--fg)}
-#g div:nth-child(n+19):nth-child(-n+27),#g div:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--fg)}
-#g .s{color:var(--ac)}#str{width:100%;box-sizing:border-box}
-</style></head><body>
-<h1>Generator sudoku: Tough Strategies</h1>
-<select id="sel" aria-label="Technika"></select>
-<button id="go">Generuj</button><button id="sol">Rozwiązanie</button>
-<div id="st" role="status">Wybierz technikę i kliknij „Generuj”.</div>
-<div id="g"></div>
-<div style="display:flex;gap:8px;align-items:center"><input id="str" readonly aria-label="Zagadka jako 81 znaków" style="flex:1;min-width:0"><button id="copy" type="button" disabled>Kopiuj</button></div>
-<script>
-const R=i=>i/9|0,C=i=>i%9,B=i=>(R(i)/3|0)*3+(C(i)/3|0),I=[...Array(81).keys()],D=[1,2,4,8,16,32,64,128,256];
-const U=[];for(const f of[R,C,B])for(let k=0;k<9;k++)U.push(I.filter(i=>f(i)==k));
-const sees=(a,b)=>a!=b&&(R(a)==R(b)||C(a)==C(b)||B(a)==B(b));
-const P=I.map(a=>I.filter(b=>sees(a,b)));
-const bits=m=>D.filter(b=>m&b),N=m=>bits(m).length,num=b=>Math.log2(b)+1;
-function comb(a,n,s=0,cur=[],out=[]){if(cur.length==n)out.push(cur.slice());else for(let i=s;i<a.length;i++){cur.push(a[i]);comb(a,n,i+1,cur,out);cur.pop()}return out}
-let v,c,ch;
-function set(i,b){v[i]=num(b);c[i]=0;for(const p of P[i])c[p]&=~b;ch=true}
-function el(i,m){if(c[i]&m){c[i]&=~m;ch=true}}
-const both=(a,b,m,skip=[])=>{for(const i of P[a])if(sees(i,b)&&!skip.includes(i))el(i,m)};
-const pos=(u,b)=>U[u].filter(i=>c[i]&b);
-function singles(){for(const i of I)if(N(c[i])==1){set(i,c[i]);return}
- for(let u=0;u<27;u++)for(const b of D){const p=pos(u,b);if(p.length==1){set(p[0],b);return}}}
-function subsets(n){for(const u of U){const e=u.filter(i=>c[i]);
- for(const s of comb(e,n)){const m=s.reduce((a,i)=>a|c[i],0);if(N(m)==n)for(const i of e)if(!s.includes(i))el(i,m)}
- for(const s of comb(D.filter(b=>e.some(i=>c[i]&b)),n)){const m=s.reduce((a,b)=>a|b,0),h=e.filter(i=>c[i]&m);if(h.length==n)for(const i of h)el(i,511&~m)}
- if(ch)return}}
-function intersect(){for(let a=0;a<27;a++)for(const d of D){const p=pos(a,d);if(!p.length)continue;
- for(let b=0;b<27;b++)if(a!=b&&p.every(i=>U[b].includes(i)))for(const i of U[b])if(!U[a].includes(i))el(i,d);if(ch)return}}
-function fish(n){for(const d of D)for(const [o,f] of[[0,C],[9,R]]){
- const L=[...Array(9).keys()].map(k=>pos(o+k,d)).filter(p=>p.length>1&&p.length<=n);
- for(const s of comb(L,n)){const a=s.flat(),x=[...new Set(a.map(f))];if(x.length==n)for(const i of I)if(x.includes(f(i))&&!a.includes(i))el(i,d);if(ch)return}}}
-function bug(){const e=I.filter(i=>c[i]),t=e.filter(i=>N(c[i])!=2);if(t.length!=1||N(c[t[0]])!=3)return;const i=t[0];
- for(const d of bits(c[i]))if([R(i),9+C(i),18+B(i)].every(u=>pos(u,d).length==3)){set(i,d);return}}
-function ur(){for(const [a,b] of comb([...Array(9).keys()],2))for(const [x,y] of comb([...Array(9).keys()],2)){
- const q=[a*9+x,a*9+y,b*9+x,b*9+y];if(new Set(q.map(B)).size!=2)continue;
- for(const t of q){const o=q.filter(i=>i!=t),m=c[o[0]];if(N(m)==2&&o.every(i=>c[i]==m)&&(c[t]&m)==m&&c[t]!=m){el(t,m);return}}}}
-function remote(){for(const [a,b] of comb(I.filter(i=>N(c[i])==2),2)){if(c[a]!=c[b]||sees(a,b))continue;
- for(const [f,g,at] of[[R,C,(l,k)=>l*9+k],[C,R,(l,k)=>k*9+l]]){
-  if((f(a)/3|0)!=(f(b)/3|0))continue;
-  const line=(f(a)/3|0)*9+3-f(a)-f(b),box=3-(g(a)/3|0)-(g(b)/3|0);
-  const T=[0,1,2].map(k=>at(line,box*3+k));
-  for(const d of bits(c[a]))if(!T.some(i=>(c[i]&(c[a]&~d))||v[i]==num(c[a]&~d)))both(a,b,d);
-  if(ch)return}}}
-function wing(z3){for(const p of I){if(N(c[p])!=(z3?3:2))continue;
- for(const [a,b] of comb(P[p].filter(i=>N(c[i])==2),2)){const z=c[a]&c[b];if(N(z)!=1||c[a]==c[b])continue;
-  if(z3){if((c[a]|c[b])==c[p])for(const i of P[p])if(sees(i,a)&&sees(i,b))el(i,z)}
-  else if(!(c[p]&z)&&(c[a]|c[b])==(c[p]|z))both(a,b,z);
-  if(ch)return}}}
-function wwing(){for(const [a,b] of comb(I.filter(i=>N(c[i])==2),2)){if(c[a]!=c[b]||sees(a,b))continue;
- for(const x of bits(c[a]))for(let u=0;u<27;u++){const p=pos(u,x);if(p.length!=2||p.includes(a)||p.includes(b))continue;
-  const[s,t]=p;if(sees(s,a)&&sees(t,b)||sees(t,a)&&sees(s,b)){both(a,b,c[a]&~x);if(ch)return}}}}
-function rect(){for(const d of D)for(let u=0;u<18;u++){const p=pos(u,d);if(p.length!=2||B(p[0])==B(p[1]))continue;
- for(const[h,w] of[p,[p[1],p[0]]])for(const q of P[h]){
-  if(!(c[q]&d)||B(q)==B(h)||(u<9?C(q)!=C(h):R(q)!=R(h)))continue;
-  const corner=u<9?R(q)*9+C(w):R(w)*9+C(q),F=pos(18+B(corner),d);
-  if(F.length&&F.every(i=>sees(i,q)||sees(i,w))){el(q,d);return}}}}
-function colour(){for(const d of D){const G={};for(let u=0;u<27;u++){const p=pos(u,d);if(p.length==2){(G[p[0]]??=[]).push(p[1]);(G[p[1]]??=[]).push(p[0])}}
- const done={};for(const s in G){if(s in done)continue;done[s]=0;const q=[+s];
-  for(const i of q)for(const j of G[i])if(!(j in done)){done[j]=1-done[i];q.push(j)}
-  const S=[0,1].map(k=>q.filter(i=>done[i]==k));
-  for(const k of[0,1])if(S[k].some(a=>S[k].some(b=>sees(a,b)))){S[k].forEach(i=>el(i,d));return}
-  for(const i of pos(0,0).concat(I))if((c[i]&d)&&!q.includes(i)&&S.every(s=>s.some(j=>sees(i,j))))el(i,d);
-  if(ch)return}}}
-const basic=[singles,()=>subsets(2),intersect,()=>subsets(3)];
-const tough=[["BUG+1",bug],["X-Wing",()=>fish(2)],["Unique Rectangle 1",ur],["Chute Remote Pairs",remote],["Y-Wing",()=>wing(false)],["W-Wing",wwing],["Rectangle Elimination",rect],["Simple Colouring",colour],["Czwórki (Quads)",()=>subsets(4)],["Swordfish",()=>fish(3)],["XYZ-Wing",()=>wing(true)]];
-function solve(puz){v=Array(81).fill(0);c=Array(81).fill(511);puz.forEach((n,i)=>n&&set(i,D[n-1]));const used={};
- for(;;){ch=false;for(const f of basic){f();if(ch)break}
-  if(!ch)for(const[n,f] of tough){f();if(ch){used[n]=(used[n]||0)+1;break}}
-  if(!ch)return{ok:v.every(x=>x),used,v}}}
-const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function count(g,lim,rand){let best=-1,bm=0,bn=10;
- for(const i of I)if(!g[i]){let m=511;for(const p of P[i])if(g[p])m&=~D[g[p]-1];const n=N(m);if(n<bn){best=i;bm=m;bn=n;if(n<2)break}}
- if(best<0)return 1;let t=0;
- for(const b of rand?mix(bits(bm)):bits(bm)){g[best]=num(b);t+=count(g,lim-t,rand);if(t>=lim){if(!rand)g[best]=0;return t}g[best]=0}
- return t}
-function make(){const full=Array(81).fill(0);count(full,1,true);const p=full.slice();
- for(const i of mix(I.slice())){const k=p[i];p[i]=0;if(count(p.slice(),2)!=1)p[i]=k}
- return{p,full}}
-const $=id=>document.getElementById(id);let cur,show=false,run=0;
-$("sel").innerHTML='<option value="">Dowolna z Tough</option>'+tough.map(t=>`<option>${t[0]}</option>`).join("");
-function draw(){$("g").innerHTML=I.map(i=>{const n=cur?cur.p[i]:0;return`<div class="${n?'':'s'}">${n||(show&&cur?cur.full[i]:'')}</div>`}).join("")}
-$("go").onclick=()=>{if(run){run=0;$("go").textContent="Generuj";$("st").textContent="Przerwano.";return}
- const want=$("sel").value,id=run=Date.now();let tries=0;$("go").textContent="Stop";
- (function step(){if(run!=id)return;const t=Date.now();
-  while(Date.now()-t<100){const x=make();tries++;const r=solve(x.p);
-   if(r.ok&&r.v.every((n,i)=>n==x.full[i])&&(want?r.used[want]:Object.keys(r.used).length)){
-    cur=x;show=false;run=0;$("go").textContent="Generuj";$("str").value=x.p.map(n=>n||".").join("");$("copy").disabled=false;
-    $("st").textContent=`Gotowe (próba ${tries}). Użyte: `+Object.entries(r.used).map(([n,k])=>`${n} ×${k}`).join(", ");draw();return}}
-  $("st").textContent=`Szukam… sprawdzono ${tries} plansz`;setTimeout(step)})()};
-$("copy").onclick=async()=>{
- const value=$("str").value;
- if(!value)return;
- try{
-  await navigator.clipboard.writeText(value);
-  $("st").textContent="Skopiowano sudoku (81 znaków).";
- }catch(e){
-  $("str").focus();$("str").select();
-  const ok=document.execCommand("copy");
-  $("st").textContent=ok?"Skopiowano sudoku (81 znaków).":"Nie udało się skopiować — zaznacz i skopiuj tekst ręcznie.";
- }
-};
-$("sol").onclick=()=>{show=!show;draw()};draw();
-</script></body></html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Generator sudoku: Tough Strategies</title>
+  <meta
+    name="claude:search"
+    content="Generator sudoku po polsku, którego zagadki wymagają technik z grupy Tough Strategies (X-Wing, Y-Wing, Swordfish i inne). Wybierasz technikę, generujesz planszę, widzisz użyte metody i rozwiązanie."
+  >
+
+  <style>
+    :root {
+      --bg: #fff;
+      --fg: #17202a;
+      --line: #aab;
+      --accent: #2457c5;
+      color-scheme: light;
+      box-sizing: border-box;
+      padding:
+        env(safe-area-inset-top, 0)
+        0
+        env(safe-area-inset-bottom, 0);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #14171c;
+        --fg: #e8eaed;
+        --line: #556;
+        --accent: #8ab0ff;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #14171c;
+      --fg: #e8eaed;
+      --line: #556;
+      --accent: #8ab0ff;
+      color-scheme: dark;
+    }
+
+    body {
+      max-width: 460px;
+      margin: auto;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px system-ui, sans-serif;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+    }
+
+    select,
+    button,
+    input {
+      margin: 0 4px 8px 0;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      margin: 8px 0;
+      border: 2px solid var(--fg);
+    }
+
+    #grid div {
+      display: grid;
+      aspect-ratio: 1;
+      place-items: center;
+      border: solid var(--line);
+      border-width: 0 1px 1px 0;
+      font-size: 1.4rem;
+    }
+
+    #grid div:nth-child(3n):not(:nth-child(9n)) {
+      border-right: 2px solid var(--fg);
+    }
+
+    #grid div:nth-child(n+19):nth-child(-n+27),
+    #grid div:nth-child(n+46):nth-child(-n+54) {
+      border-bottom: 2px solid var(--fg);
+    }
+
+    #grid .solution {
+      color: var(--accent);
+    }
+
+    #puzzle-string {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .puzzle-output {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .puzzle-output #puzzle-string {
+      flex: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Generator sudoku: Tough Strategies</h1>
+
+  <select id="technique" aria-label="Technika"></select>
+  <button id="generate" type="button">Generuj</button>
+  <button id="solution" type="button">Rozwiązanie</button>
+
+  <div id="status" role="status">Wybierz technikę i kliknij „Generuj”.</div>
+  <div id="grid"></div>
+
+  <div class="puzzle-output">
+    <input
+      id="puzzle-string"
+      readonly
+      aria-label="Zagadka jako 81 znaków"
+    >
+    <button id="copy" type="button" disabled>Kopiuj</button>
+  </div>
+
+  <script>
+    const row = index => Math.floor(index / 9);
+    const column = index => index % 9;
+    const box = index =>
+      Math.floor(row(index) / 3) * 3 + Math.floor(column(index) / 3);
+
+    const indices = [...Array(81).keys()];
+    const digitMasks = [1, 2, 4, 8, 16, 32, 64, 128, 256];
+
+    const units = [];
+
+    for (const unitFunction of [row, column, box]) {
+      for (let unit = 0; unit < 9; unit++) {
+        units.push(indices.filter(index => unitFunction(index) === unit));
+      }
+    }
+
+    const peers = index =>
+      indices.filter(otherIndex =>
+        otherIndex !== index &&
+        (row(index) === row(otherIndex) ||
+         column(index) === column(otherIndex) ||
+         box(index) === box(otherIndex))
+      );
+
+    const peerIndices = indices.map(peer => peers(peer));
+
+    const possibleDigits = mask =>
+      digitMasks.filter(digitMask => mask & digitMask);
+
+    const countCandidates = mask => possibleDigits(mask).length;
+
+    const digitNumber = digitMask =>
+      Math.log2(digitMask) + 1;
+
+    function combinations(values, size, start = 0, current = [], output = []) {
+      if (current.length === size) {
+        output.push(current.slice());
+      } else {
+        for (let i = start; i < values.length; i++) {
+          current.push(values[i]);
+          combinations(values, size, i + 1, current, output);
+          current.pop();
+        }
+      }
+
+      return output;
+    }
+
+    let values;
+    let candidates;
+    let changed;
+
+    function setValue(index, digitMask) {
+      values[index] = digitNumber(digitMask);
+      candidates[index] = 0;
+
+      for (const peerIndex of peerIndices[index]) {
+        candidates[peerIndex] &= ~digitMask;
+      }
+
+      changed = true;
+    }
+
+    function eliminate(index, digitMask) {
+      if (candidates[index] & digitMask) {
+        candidates[index] &= ~digitMask;
+        changed = true;
+      }
+    }
+
+    function eliminateBothFromPeers(first, second, digitMask, skipped = []) {
+      for (const peerIndex of peerIndices[first]) {
+        if (
+          peers(peerIndex).includes(second) &&
+          !skipped.includes(peerIndex)
+        ) {
+          eliminate(peerIndex, digitMask);
+        }
+      }
+    }
+
+    function positions(unitIndex, digitMask) {
+      return units[unitIndex].filter(index => candidates[index] & digitMask);
+    }
+
+    function singles() {
+      for (const index of indices) {
+        if (countCandidates(candidates[index]) === 1) {
+          setValue(index, candidates[index]);
+          return;
+        }
+      }
+
+      for (let unitIndex = 0; unitIndex < 27; unitIndex++) {
+        for (const digitMask of digitMasks) {
+          const matches = positions(unitIndex, digitMask);
+
+          if (matches.length === 1) {
+            setValue(matches[0], digitMask);
+            return;
+          }
+        }
+      }
+    }
+
+    function subsets(size) {
+      for (const unit of units) {
+        const emptyCells = unit.filter(index => candidates[index]);
+
+        for (const subset of combinations(emptyCells, size)) {
+          const subsetMask = subset.reduce(
+            (mask, index) => mask | candidates[index],
+            0
+          );
+
+          if (countCandidates(subsetMask) === size) {
+            for (const index of emptyCells) {
+              if (!subset.includes(index)) {
+                eliminate(index, subsetMask);
+              }
+            }
+          }
+        }
+
+        const candidateMasks = digitMasks.filter(digitMask =>
+          emptyCells.some(index => candidates[index] & digitMask)
+        );
+
+        for (const subset of combinations(candidateMasks, size)) {
+          const subsetMask = subset.reduce(
+            (mask, digitMask) => mask | digitMask,
+            0
+          );
+          const hiddenCells = emptyCells.filter(
+            index => candidates[index] & subsetMask
+          );
+
+          if (hiddenCells.length === size) {
+            for (const index of hiddenCells) {
+              eliminate(index, 511 & ~subsetMask);
+            }
+          }
+        }
+
+        if (changed) {
+          return;
+        }
+      }
+    }
+
+    function intersect() {
+      for (let firstUnit = 0; firstUnit < 27; firstUnit++) {
+        for (const digitMask of digitMasks) {
+          const matchingIndices = positions(firstUnit, digitMask);
+
+          if (!matchingIndices.length) {
+            continue;
+          }
+
+          for (let secondUnit = 0; secondUnit < 27; secondUnit++) {
+            if (
+              firstUnit !== secondUnit &&
+              matchingIndices.every(index => units[secondUnit].includes(index))
+            ) {
+              for (const index of units[secondUnit]) {
+                if (!units[firstUnit].includes(index)) {
+                  eliminate(index, digitMask);
+                }
+              }
+            }
+
+            if (changed) {
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    function fish(size) {
+      for (const digitMask of digitMasks) {
+        for (const [unitOffset, indexGetter] of [
+          [0, column],
+          [9, row]
+        ]) {
+          const lines = [...Array(9).keys()]
+            .map(unit => positions(unitOffset + unit, digitMask))
+            .filter(matches =>
+              matches.length > 1 &&
+              matches.length <= size
+            );
+
+          for (const selectedLines of combinations(lines, size)) {
+            const selectedIndices = selectedLines.flat();
+            const uniqueLines = [
+              ...new Set(selectedIndices.map(indexGetter))
+            ];
+
+            if (uniqueLines.length === size) {
+              for (const index of indices) {
+                if (
+                  uniqueLines.includes(indexGetter(index)) &&
+                  !selectedIndices.includes(index)
+                ) {
+                  eliminate(index, digitMask);
+                }
+              }
+
+              if (changed) {
+                return;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function bug() {
+      const emptyIndices = indices.filter(index => candidates[index]);
+      const nonBivalueIndices = emptyIndices.filter(
+        index => countCandidates(candidates[index]) !== 2
+      );
+
+      if (
+        nonBivalueIndices.length !== 1 ||
+        countCandidates(candidates[nonBivalueIndices[0]]) !== 3
+      ) {
+        return;
+      }
+
+      const index = nonBivalueIndices[0];
+
+      for (const digitMask of possibleDigits(candidates[index])) {
+        const unitsWithDigit = [
+          row(index),
+          9 + column(index),
+          18 + box(index)
+        ];
+
+        if (
+          unitsWithDigit.every(
+            unitIndex => positions(unitIndex, digitMask).length === 3
+          )
+        ) {
+          setValue(index, digitMask);
+          return;
+        }
+      }
+    }
+
+    function uniqueRectangle() {
+      for (const [firstRow, secondRow] of combinations(
+        [...Array(9).keys()],
+        2
+      )) {
+        for (const [firstColumn, secondColumn] of combinations(
+          [...Array(9).keys()],
+          2
+        )) {
+          const rectangle = [
+            firstRow * 9 + firstColumn,
+            firstRow * 9 + secondColumn,
+            secondRow * 9 + firstColumn,
+            secondRow * 9 + secondColumn
+          ];
+
+          if (new Set(rectangle.map(box)).size !== 2) {
+            continue;
+          }
+
+          for (const target of rectangle) {
+            const others = rectangle.filter(index => index !== target);
+            const pairMask = candidates[others[0]];
+
+            if (
+              countCandidates(pairMask) === 2 &&
+              others.every(index => candidates[index] === pairMask) &&
+              (candidates[target] & pairMask) === pairMask &&
+              candidates[target] !== pairMask
+            ) {
+              eliminate(target, pairMask);
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    function remotePairs() {
+      const bivalueIndices = indices.filter(
+        index => countCandidates(candidates[index]) === 2
+      );
+
+      for (const [first, second] of combinations(bivalueIndices, 2)) {
+        if (
+          candidates[first] !== candidates[second] ||
+          peers(first).includes(second)
+        ) {
+          continue;
+        }
+
+        for (const [lineGetter, crossGetter, lineIndex] of [
+          [row, column, (line, cross) => line * 9 + cross],
+          [column, row, (line, cross) => cross * 9 + line]
+        ]) {
+          if (
+            Math.floor(lineGetter(first) / 3) !==
+            Math.floor(lineGetter(second) / 3)
+          ) {
+            continue;
+          }
+
+          const line =
+            Math.floor(lineGetter(first) / 3) * 9 +
+            3 -
+            lineGetter(first) -
+            lineGetter(second);
+          const boxCross =
+            3 -
+            Math.floor(crossGetter(first) / 3) -
+            Math.floor(crossGetter(second) / 3);
+
+          const targets = [0, 1, 2].map(offset =>
+            lineIndex(line, boxCross * 3 + offset)
+          );
+
+          for (const digitMask of possibleDigits(candidates[first])) {
+            if (
+              !targets.some(index =>
+                (candidates[index] &
+                  (candidates[first] & ~digitMask)) ||
+                values[index] ===
+                  digitNumber(candidates[first] & ~digitMask)
+              )
+            ) {
+              eliminateBothFromPeers(
+                first,
+                second,
+                digitMask
+              );
+            }
+          }
+
+          if (changed) {
+            return;
+          }
+        }
+      }
+    }
+
+    function wing(isXYZ) {
+      for (const pivot of indices) {
+        const requiredCandidates = isXYZ ? 3 : 2;
+
+        if (countCandidates(candidates[pivot]) !== requiredCandidates) {
+          continue;
+        }
+
+        const wingCandidates = peerIndices[pivot].filter(
+          index => countCandidates(candidates[index]) === 2
+        );
+
+        for (const [first, second] of combinations(wingCandidates, 2)) {
+          const commonMask = candidates[first] & candidates[second];
+
+          if (
+            countCandidates(commonMask) !== 1 ||
+            candidates[first] === candidates[second]
+          ) {
+            continue;
+          }
+
+          if (isXYZ) {
+            if ((candidates[first] | candidates[second]) === candidates[pivot]) {
+              for (const peerIndex of peerIndices[pivot]) {
+                if (
+                  peers(peerIndex).includes(first) &&
+                  peers(peerIndex).includes(second)
+                ) {
+                  eliminate(peerIndex, commonMask);
+                }
+              }
+            }
+          } else if (
+            !(candidates[pivot] & commonMask) &&
+            (candidates[first] | candidates[second]) ===
+              (candidates[pivot] | commonMask)
+          ) {
+            eliminateBothFromPeers(
+              first,
+              second,
+              commonMask
+            );
+          }
+
+          if (changed) {
+            return;
+          }
+        }
+      }
+    }
+
+    function wWing() {
+      const bivalueIndices = indices.filter(
+        index => countCandidates(candidates[index]) === 2
+      );
+
+      for (const [first, second] of combinations(bivalueIndices, 2)) {
+        if (
+          candidates[first] !== candidates[second] ||
+          peers(first).includes(second)
+        ) {
+          continue;
+        }
+
+        for (const digitMask of possibleDigits(candidates[first])) {
+          for (let unitIndex = 0; unitIndex < 27; unitIndex++) {
+            const matchingIndices = positions(unitIndex, digitMask);
+
+            if (
+              matchingIndices.length !== 2 ||
+              matchingIndices.includes(first) ||
+              matchingIndices.includes(second)
+            ) {
+              continue;
+            }
+
+            const [third, fourth] = matchingIndices;
+            const wingsMatch =
+              (peers(third).includes(first) &&
+               peers(fourth).includes(second)) ||
+              (peers(fourth).includes(first) &&
+               peers(third).includes(second));
+
+            if (wingsMatch) {
+              eliminateBothFromPeers(
+                first,
+                second,
+                candidates[first] & ~digitMask
+              );
+
+              if (changed) {
+                return;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function rectangleElimination() {
+      for (const digitMask of digitMasks) {
+        for (let unitIndex = 0; unitIndex < 18; unitIndex++) {
+          const pair = positions(unitIndex, digitMask);
+
+          if (
+            pair.length !== 2 ||
+            box(pair[0]) === box(pair[1])
+          ) {
+            continue;
+          }
+
+          for (const [start, end] of [pair, [pair[1], pair[0]]]) {
+            for (const index of peerIndices[start]) {
+              if (
+                !(candidates[index] & digitMask) ||
+                box(index) === box(start) ||
+                (unitIndex < 9
+                  ? column(index) !== column(start)
+                  : row(index) !== row(start))
+              ) {
+                continue;
+              }
+
+              const corner = unitIndex < 9
+                ? row(index) * 9 + column(end)
+                : row(end) * 9 + column(index);
+              const cornerMatches = positions(
+                18 + box(corner),
+                digitMask
+              );
+
+              if (
+                cornerMatches.length &&
+                cornerMatches.every(otherIndex =>
+                  peers(otherIndex).includes(index) ||
+                  peers(otherIndex).includes(end)
+                )
+              ) {
+                eliminate(index, digitMask);
+                return;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function simpleColouring() {
+      for (const digitMask of digitMasks) {
+        const graph = {};
+
+        for (let unitIndex = 0; unitIndex < 27; unitIndex++) {
+          const pair = positions(unitIndex, digitMask);
+
+          if (pair.length === 2) {
+            (graph[pair[0]] ??= []).push(pair[1]);
+            (graph[pair[1]] ??= []).push(pair[0]);
+          }
+        }
+
+        const visited = {};
+
+        for (const start in graph) {
+          if (start in visited) {
+            continue;
+          }
+
+          visited[start] = 0;
+          const queue = [+start];
+
+          for (const index of queue) {
+            for (const neighbour of graph[index]) {
+              if (!(neighbour in visited)) {
+                visited[neighbour] = 1 - visited[index];
+                queue.push(neighbour);
+              }
+            }
+          }
+
+          const firstColour = [
+            0,
+            1
+          ].map(colour =>
+            queue.filter(index => visited[index] === colour)
+          );
+
+          for (const colour of [0, 1]) {
+            if (
+              firstColour[colour].some(first =>
+                firstColour[colour].some(second =>
+                  peers(first).includes(second)
+                )
+              )
+            ) {
+              firstColour[colour].forEach(index =>
+                eliminate(index, digitMask)
+              );
+              return;
+            }
+          }
+
+          for (const index of indices) {
+            if (
+              (candidates[index] & digitMask) &&
+              !queue.includes(index) &&
+              firstColour.every(colour =>
+                colour.some(colouredIndex =>
+                  peers(index).includes(colouredIndex)
+                )
+              )
+            ) {
+              eliminate(index, digitMask);
+            }
+          }
+
+          if (changed) {
+            return;
+          }
+        }
+      }
+    }
+
+    const basicTechniques = [
+      singles,
+      () => subsets(2),
+      intersect,
+      () => subsets(3)
+    ];
+
+    const toughTechniques = [
+      ["BUG+1", bug],
+      ["X-Wing", () => fish(2)],
+      ["Unique Rectangle 1", uniqueRectangle],
+      ["Chute Remote Pairs", remotePairs],
+      ["Y-Wing", () => wing(false)],
+      ["W-Wing", wWing],
+      ["Rectangle Elimination", rectangleElimination],
+      ["Simple Colouring", simpleColouring],
+      ["Czwórki (Quads)", () => subsets(4)],
+      ["Swordfish", () => fish(3)],
+      ["XYZ-Wing", () => wing(true)]
+    ];
+
+    function solve(puzzle) {
+      values = Array(81).fill(0);
+      candidates = Array(81).fill(511);
+
+      puzzle.forEach((digit, index) => {
+        if (digit) {
+          setValue(index, digitMasks[digit - 1]);
+        }
+      });
+
+      const used = {};
+
+      for (;;) {
+        changed = false;
+
+        for (const technique of basicTechniques) {
+          technique();
+
+          if (changed) {
+            break;
+          }
+        }
+
+        if (!changed) {
+          for (const [name, technique] of toughTechniques) {
+            technique();
+
+            if (changed) {
+              used[name] = (used[name] || 0) + 1;
+              break;
+            }
+          }
+        }
+
+        if (!changed) {
+          return {
+            ok: values.every(digit => digit),
+            used,
+            values
+          };
+        }
+      }
+    }
+
+    function shuffle(valuesToShuffle) {
+      for (let i = valuesToShuffle.length - 1; i > 0; i--) {
+        const randomIndex =
+          Math.random() * (i + 1) | 0;
+        [
+          valuesToShuffle[i],
+          valuesToShuffle[randomIndex]
+        ] = [
+          valuesToShuffle[randomIndex],
+          valuesToShuffle[i]
+        ];
+      }
+
+      return valuesToShuffle;
+    }
+
+    function countSolutions(grid, limit, randomize) {
+      let bestIndex = -1;
+      let bestMask = 0;
+      let bestCount = 10;
+
+      for (const index of indices) {
+        if (!grid[index]) {
+          let mask = 511;
+
+          for (const peerIndex of peerIndices[index]) {
+            if (grid[peerIndex]) {
+              mask &= ~digitMasks[grid[peerIndex] - 1];
+            }
+          }
+
+          const candidateCount = countCandidates(mask);
+
+          if (candidateCount < bestCount) {
+            bestIndex = index;
+            bestMask = mask;
+            bestCount = candidateCount;
+
+            if (candidateCount < 2) {
+              break;
+            }
+          }
+        }
+      }
+
+      if (bestIndex < 0) {
+        return 1;
+      }
+
+      let solutionCount = 0;
+      const candidateMasks = randomize
+        ? shuffle(possibleDigits(bestMask))
+        : possibleDigits(bestMask);
+
+      for (const digitMask of candidateMasks) {
+        grid[bestIndex] = digitNumber(digitMask);
+        solutionCount += countSolutions(
+          grid,
+          limit - solutionCount,
+          randomize
+        );
+
+        if (solutionCount >= limit) {
+          if (!randomize) {
+            grid[bestIndex] = 0;
+          }
+
+          return solutionCount;
+        }
+
+        grid[bestIndex] = 0;
+      }
+
+      return solutionCount;
+    }
+
+    function makePuzzle() {
+      const fullGrid = Array(81).fill(0);
+      countSolutions(fullGrid, 1, true);
+
+      const puzzle = fullGrid.slice();
+
+      for (const index of shuffle(indices.slice())) {
+        const originalDigit = puzzle[index];
+        puzzle[index] = 0;
+
+        if (countSolutions(puzzle.slice(), 2) !== 1) {
+          puzzle[index] = originalDigit;
+        }
+      }
+
+      return {
+        puzzle,
+        fullGrid
+      };
+    }
+
+    const $ = id => document.getElementById(id);
+    let currentPuzzle;
+    let showSolution = false;
+    let generationRun = 0;
+
+    $("technique").innerHTML =
+      '<option value="">Dowolna z Tough</option>' +
+      toughTechniques
+        .map(([name]) => `<option>${name}</option>`)
+        .join("");
+
+    function drawGrid() {
+      $("grid").innerHTML = indices
+        .map(index => {
+          const digit = currentPuzzle
+            ? currentPuzzle.puzzle[index]
+            : 0;
+          const displayDigit =
+            digit ||
+            (showSolution && currentPuzzle
+              ? currentPuzzle.fullGrid[index]
+              : "");
+
+          return `
+            <div class="${digit ? "" : "solution"}">
+              ${displayDigit}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    $("generate").onclick = () => {
+      if (generationRun) {
+        generationRun = 0;
+        $("generate").textContent = "Generuj";
+        $("status").textContent = "Przerwano.";
+        return;
+      }
+
+      const wantedTechnique = $("technique").value;
+      const runId = generationRun = Date.now();
+      let attempts = 0;
+
+      $("generate").textContent = "Stop";
+
+      function search() {
+        if (generationRun !== runId) {
+          return;
+        }
+
+        const startTime = Date.now();
+
+        while (Date.now() - startTime < 100) {
+          const generatedPuzzle = makePuzzle();
+          attempts++;
+          const result = solve(generatedPuzzle.puzzle);
+          const solutionMatches =
+            result.ok &&
+            result.values.every(
+              (digit, index) =>
+                digit === generatedPuzzle.fullGrid[index]
+            );
+          const techniqueMatches =
+            wantedTechnique
+              ? result.used[wantedTechnique]
+              : Object.keys(result.used).length;
+
+          if (solutionMatches && techniqueMatches) {
+            currentPuzzle = generatedPuzzle;
+            showSolution = false;
+            generationRun = 0;
+
+            $("generate").textContent = "Generuj";
+            $("puzzle-string").value =
+              generatedPuzzle.puzzle
+                .map(digit => digit || ".")
+                .join("");
+            $("copy").disabled = false;
+            $("status").textContent =
+              `Gotowe (próba ${attempts}). Użyte: ` +
+              Object.entries(result.used)
+                .map(([name, count]) => `${name} ×${count}`)
+                .join(", ");
+
+            drawGrid();
+            return;
+          }
+        }
+
+        $("status").textContent =
+          `Szukam… sprawdzono ${attempts} plansz`;
+        setTimeout(search);
+      }
+
+      search();
+    };
+
+    $("copy").onclick = async () => {
+      const puzzleString = $("puzzle-string").value;
+
+      if (!puzzleString) {
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(puzzleString);
+        $("status").textContent =
+          "Skopiowano sudoku (81 znaków).";
+      } catch (error) {
+        $("puzzle-string").focus();
+        $("puzzle-string").select();
+
+        const copied =
+          document.execCommand("copy");
+
+        $("status").textContent = copied
+          ? "Skopiowano sudoku (81 znaków)."
+          : "Nie udało się skopiować — zaznacz i skopiuj tekst ręcznie.";
+      }
+    };
+
+    $("solution").onclick = () => {
+      showSolution = !showSolution;
+      drawGrid();
+    };
+
+    drawGrid();
+  </script>
+</body>
+</html>
