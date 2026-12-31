@@ -131,6 +131,7 @@
     >
     <button id="copy" type="button" disabled>Kopiuj</button>
   </div>
+  <div id="copy-status" role="status"></div>
 
   <script>
     const row = index => Math.floor(index / 9);
@@ -913,6 +914,7 @@
       let attempts = 0;
 
       $("generate").textContent = "Stop";
+      $("copy-status").textContent = "";
 
       function search() {
         if (generationRun !== runId) {
@@ -975,7 +977,7 @@
 
       try {
         await navigator.clipboard.writeText(puzzleString);
-        $("status").textContent =
+        $("copy-status").textContent =
           "Skopiowano sudoku (81 znaków).";
       } catch (error) {
         $("puzzle-string").focus();
@@ -984,7 +986,7 @@
         const copied =
           document.execCommand("copy");
 
-        $("status").textContent = copied
+        $("copy-status").textContent = copied
           ? "Skopiowano sudoku (81 znaków)."
           : "Nie udało się skopiować — zaznacz i skopiuj tekst ręcznie.";
       }
